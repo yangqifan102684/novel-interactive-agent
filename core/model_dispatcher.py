@@ -15,6 +15,7 @@ except ImportError:  # pragma: no cover - 运行期依赖
     OpenAI = None  # type: ignore
 
 from config import settings
+from core import mock_data
 
 
 @dataclass
@@ -65,6 +66,9 @@ class ModelDispatcher:
         task: str = "core",
     ) -> str:
         """同步生成文本，主模型失败自动降级到备用模型。"""
+        if settings.app.mock:
+            # Mock 模式：返回结构化模拟输出，不发起任何真实 API 调用
+            return mock_data.mock_unified_payload(prompt, system)
         messages: list[dict[str, str]] = []
         if system:
             messages.append({"role": "system", "content": system})
@@ -95,6 +99,8 @@ class ModelDispatcher:
     # ---- 文本向量化 ----
     def embed(self, texts: list[str]) -> list[list[float]]:
         """批量文本向量化（用于 RAG / 记忆）。"""
+        if settings.app.mock:
+            return mock_data.mock_embeddings(texts)
         if OpenAI is None:
             raise RuntimeError("openai 未安装，请执行 pip install openai")
         client = OpenAI(

@@ -65,6 +65,34 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --app-dir .
 docker compose up --build
 ```
 
+## Mock 模式（零外部依赖跑通全流程）
+
+通过 `APP_MOCK=true` 将所有外部依赖（大模型 API、PostgreSQL、Milvus 向量库）替换为内置模拟数据，
+无需任何 API Key 或外部服务，即可把单轮交互主流程（11 步）与新世界线创建流程完整跑通。
+
+```bash
+# 方式一：环境变量（推荐）
+APP_MOCK=true uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+# 方式二：写入 .env
+echo "APP_MOCK=true" >> .env
+```
+
+Mock 模式下各组件的替身：
+
+- **大模型** `core/model_dispatcher.py`：返回结构化模拟文本（叙事 / 选项 / 分支 / 状态变更），不再发起真实 API 调用。
+- **向量检索** `core/rag_engine.py`：注入内置四大名著语料（`core/mock_data.py`），关键词命中，无需 Milvus。
+- **数据库** `db/session.py`：使用 SQLite 内存库，无需 PostgreSQL。
+- **角色人设** `data/characters/wukong.json`：孙悟空种子人设，角色 Agent 自动加载。
+
+验证全流程：
+
+```bash
+APP_MOCK=true python tests/test_mock_flow.py
+```
+
+> 说明：Mock 模式用于本地联调、演示与 CI；生产环境置 `APP_MOCK=false`（默认）并填入真实 `LLM_API_KEY`。
+
 ## 模型配置（国内模型，可切换）
 
 默认接入 DeepSeek（OpenAI 兼容协议），可在 `.env` 中切换为混元 / 通义等：
@@ -88,9 +116,9 @@ curl -X POST http://localhost:8000/api/v1/worldline \
 ## 当前脚手架状态
 
 - 已完成：完整目录结构、四层模块骨架、标准化数据结构、Prompt 模板、工程化配置（Docker/依赖/日志/配置分离）。
+- 已实现：模型输出结构化解析（`core/response_parser.py`）、Mock 全流程模式（`APP_MOCK=true`，零外部依赖）、孙悟空角色种子（`data/characters/wukong.json`）。
 - 占位待实现（标注 `TODO`）：
   - RAG 真实向量检索（Milvus）与知识图谱查询；
-  - 模型输出的结构化解析（分支等级、状态变更提案 JSON）；
-  - PostgreSQL / Redis 真实持久化接入；
-  - 角色人设与原著语料的种子数据（`data/`）。
+  - PostgreSQL / Redis 真实持久化接入（Mock 模式下暂用 SQLite 内存库）；
+  - 真实原著语料文件库接入。
 - 流程已贯通：总控调度 Agent 已实现单轮交互主流程（11 步）与新世界线创建流程，并以内存存储跑通。

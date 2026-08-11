@@ -27,11 +27,11 @@ class PromptHub:
         self._cache[name] = text
         return text
 
-    def render(self, name: str, **variables: str) -> str:
-        template = self.load(name)
+    def render(self, template_name: str, **variables: str) -> str:
+        template = self.load(template_name)
         missing = set(_VAR_PATTERN.findall(template)) - set(variables)
         if missing:
-            logger.warning(f"模板 {name} 缺少变量: {missing}")
+            logger.warning(f"模板 {template_name} 缺少变量: {missing}")
         return _VAR_PATTERN.sub(
             lambda m: str(variables.get(m.group(1), f"{{{m.group(1)}}}")), template
         )

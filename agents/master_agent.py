@@ -147,7 +147,9 @@ class MasterAgent:
     # ---- 流程2：新世界线创建 ----
     async def _create_worldline(self, req: UserRequest, log) -> AgentResponse:
         novel_id = req.novel_id or "default"
-        wl_id = self.user.create_worldline(req.user_id, novel_id)
+        # worldline_id 由客户端权威提供（契约必填），不再另行生成，保证后续交互 id 一致
+        wl_id = req.worldline_id
+        self.user.create_worldline(req.user_id, novel_id, wl_id)
         state = self.state_mgr.init_from_anchor(
             wl_id, novel_id, req.character_id, req.timeline_node or "开篇"
         )

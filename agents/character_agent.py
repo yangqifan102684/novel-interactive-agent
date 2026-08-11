@@ -1,6 +1,7 @@
 """角色演绎 Agent（CharacterAgent）：单角色视角演绎单元，严格遵循人设与认知边界。"""
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from loguru import logger
@@ -9,6 +10,7 @@ from app.schemas.character import CharacterProfile
 from app.schemas.world_state import WorldState
 from core.model_dispatcher import ModelDispatcher
 from core.prompt_hub import PromptHub
+from core.response_parser import parse_character
 
 
 class CharacterActionProposal:
@@ -40,9 +42,20 @@ class CharacterAgent:
         prompts: PromptHub,
     ) -> None:
         self.character_id = character_id
-        self.profile = profile or CharacterProfile(character_id=character_id, name=character_id)
+        self.profile = profile or self._load_profile(character_id)
         self.dispatcher = dispatcher
         self.prompts = prompts
+
+    @staticmethod
+    def _load_profile(character_id: str) -> CharacterProfile:
+        """尝试从 data/characters/{id}.json 加载种子人设；缺失时回退到默认空人设。"""
+        path = Path("data") / "characters" / f"{character_id}.json"
+        if path.exists():
+            try:
+                return CharacterProfile.model_validate_json(path.read_text(encoding="utf-8"))
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(f"角色 {character_id} 人设加载失败，使用默认人设: {exc}")
+        return CharacterProfile(character_id=character_id, name=character_id)
 
     def generate_action(
         self, user_input: str, world_state: WorldState, memory: list[str]
@@ -65,11 +78,11 @@ class CharacterAgent:
             "请仅以本角色认知范围生成对白、行动与心理活动，禁止上帝视角。"
         )
         text = self.dispatcher.generate(prompt, system=system, task="core")
-        # TODO: 解析模型输出为结构化 proposal（当前占位返回整段文本）
-        logger.debug(f"角色 {self.character_id} 生成行动提案")
+        parsed = parse_character(text)
+        logger.debug(f"角色 {self.character_id} 生成行动提案（结构化解析）")
         return CharacterActionProposal(
             character_id=self.character_id,
-            dialogue=text,
-            action="",
-            internal_thought="",
+            dialogue=parsed["dialogue"],
+            action=parsed["action"],
+            internal_thought=parsed["internal_thought"],
         )

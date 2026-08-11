@@ -9,6 +9,7 @@ from app.schemas.state_change import BranchLevel
 from app.schemas.world_state import WorldState
 from core.model_dispatcher import ModelDispatcher
 from core.prompt_hub import PromptHub
+from core.response_parser import parse_plot
 
 
 class PlotResult:
@@ -50,18 +51,19 @@ class PlotAgent:
         prompt = (
             f"{rag_context}\n"
             f"世界状态：{world_state.model_dump_json()}\n"
+            f"当前角色：{character_proposal.character_id}\n"
             f"角色提案：{getattr(character_proposal, 'dialogue', '')}\n"
             f"用户决策：{user_input}\n"
             "生成 2-3 个符合逻辑的轻量化交互选项，并判定分支等级（micro/medium/major）。"
         )
         text = self.dispatcher.generate(prompt, system=system, task="core")
-        # TODO: 结构化解析（分支等级、状态变更提案）
+        parsed = parse_plot(text)
         return PlotResult(
-            story_text=text,
-            options=["继续观察四周", "与身边人交谈", "依原计划行动"],
-            state_changes={},
-            branch_level=BranchLevel.MICRO,
-            reason="脚手架占位：未接入结构化解析",
+            story_text=parsed["story_text"],
+            options=parsed["options"],
+            state_changes=parsed["state_changes"],
+            branch_level=parsed["branch_level"],
+            reason="结构化解析：分支等级与状态变更已从模型输出抽取",
         )
 
     def regenerate(self, prev: PlotResult, reason: str, rag_context: str) -> PlotResult:
@@ -80,10 +82,17 @@ class PlotAgent:
             f"世界线 {world_state.worldline_id} 于节点 {world_state.timeline_node} 开启，"
             f"扮演角色 {character_id}。生成一段开场叙事与初始交互选项。"
         )
-        text = self.dispatcher.generate(prompt, system=self.prompts.render("plot"), task="core")
+        text = self.dispatcher.generate(
+            prompt,
+            system=self.prompts.render(
+                "plot", node=world_state.timeline_node, location=world_state.location
+            ),
+            task="core",
+        )
+        parsed = parse_plot(text)
         return PlotResult(
-            story_text=text,
-            options=["接受使命", "暂作观望", "另寻出路"],
-            state_changes={},
-            branch_level=BranchLevel.MICRO,
+            story_text=parsed["story_text"],
+            options=parsed["options"],
+            state_changes=parsed["state_changes"],
+            branch_level=parsed["branch_level"],
         )

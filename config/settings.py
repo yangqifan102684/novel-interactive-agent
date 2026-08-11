@@ -20,6 +20,7 @@ class AppSettings(BaseSettings):
     debug: bool = False
     request_timeout: float = 30.0
     max_retries: int = 2
+    mock: bool = False  # 全局 Mock 模式：true 时所有外部依赖（大模型/数据库/向量库）均使用内置模拟数据，零外部服务即可跑通全流程
 
 
 class LLMSettings(BaseSettings):

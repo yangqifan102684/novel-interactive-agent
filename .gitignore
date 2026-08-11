@@ -29,11 +29,13 @@ logs/
 *.pid
 .DS_Store
 
-# ----- 原始数据占位（仅保留 .gitkeep 目录骨架）-----
+# ----- 原始数据占位（仅保留 .gitkeep 目录骨架；种子 JSON 入库）-----
 data/novels/*
 data/characters/*
 !data/novels/.gitkeep
 !data/characters/.gitkeep
+!data/novels/*.json
+!data/characters/*.json
 
 # ----- 测试 / 覆盖率 -----
 .coverage
