@@ -1,0 +1,5 @@
+# 角色人设数据目录
+按角色存放结构化人设 JSON，文件名：<character_id>.json。
+字段参考 app/schemas/character.py 的 CharacterProfile：
+{ "character_id", "name", "identity", "personality", "motivation",
+  "speech_style", "relationships", "known_events", "forbidden_actions" }

@@ -1,0 +1,3 @@
+# 原著文本目录
+将四大名著公版 TXT/分割章节放置于此，供 RAG 检索引擎建立索引。
+文件名建议：<novel_id>.txt，例如 xyj.txt / shz.txt / hlm.txt / sanguo.txt。
